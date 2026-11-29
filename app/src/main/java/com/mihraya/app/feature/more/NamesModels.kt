@@ -27,7 +27,6 @@ enum class Direction(val label: String) { ArabicToEnglish("Arabic → English"),
 /** Typography only: never substitutes or rewrites the Names dataset. */
 enum class NamesArabicFont(val label: String, val description: String, val lineSpacing: Float) {
     Amiri("Amiri", "Current Arabic typeface", 1.9f),
-    Nastaliq("Nastaliq", "Noto Nastaliq Urdu; a South Asian style using the original Arabic text", 2.6f),
     NotoNaskh("Noto Naskh", "Clear, traditional Arabic letterforms", 1.9f),
     ;
     companion object {
@@ -67,7 +66,12 @@ data class LearningProgress(val quizzes: Int = 0, val bestPercent: Int = 0, val 
 class MoreStore(context: Context) {
     private val prefs = context.applicationContext.getSharedPreferences("more_tools_v1", Context.MODE_PRIVATE)
     private val json = Json { ignoreUnknownKeys = true }
-    fun namesFont() = NamesArabicFont.fromStored(prefs.getString("names_arabic_font", null))
+    fun namesFont(): NamesArabicFont {
+        val stored = prefs.getString("names_arabic_font", null)
+        val font = NamesArabicFont.fromStored(stored)
+        if (stored == "Nastaliq") setNamesFont(font)
+        return font
+    }
     fun setNamesFont(font: NamesArabicFont) { prefs.edit().putString("names_arabic_font", font.name).apply() }
     fun observeNamesFont(onChange: (NamesArabicFont) -> Unit): () -> Unit {
         val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->

@@ -99,17 +99,21 @@ class HadithRepository(
             group.firstOrNull { it.language == language } ?: group.firstOrNull { it.language == "en" }
         }.filter { collection.isBlank() || it.collection == collection }
         val hits = mutableListOf<HadithHit>()
-        val tokens = Regex("[\\p{L}\\p{N}]+").findAll(foldHadith(query)).map { it.value }.toList()
+        val foldedQuery = foldHadith(query.trim())
+        val tokens = Regex("[\\p{L}\\p{N}]+").findAll(foldedQuery).map { it.value }.toList()
         if (query.isNotBlank() && tokens.isEmpty()) return@withContext emptyList()
         val match = tokens.joinToString(" AND ") { "\"$it\"*" }
-        val needle = "%" + foldHadith(query.trim()).replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+        val patterns = listOf(foldedQuery, foldedQuery.replace(" · chapter ", " · hadithapi chapter "))
+            .distinct().map { "%" + it.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%" }
         for (edition in editions) {
             val args = mutableListOf(edition.collection, edition.language)
             var where = "collection=? AND language=?"
             if (chapter.isNotBlank()) { where += " AND chapter=?"; args += chapter }
             if (query.isNotBlank()) {
-                where += " AND rowid IN (SELECT docid FROM text_search WHERE text_search MATCH ?) AND search LIKE ? ESCAPE '\\'"
-                args += match; args += needle
+                val referencePatterns = patterns.joinToString(" OR ") { "search LIKE ? ESCAPE '\\'" }
+                where += " AND rowid IN (SELECT docid FROM text_search WHERE text_search MATCH ?) AND ($referencePatterns)"
+                args += match
+                args.addAll(patterns)
             }
             database.readableDatabase.rawQuery("SELECT * FROM texts WHERE $where ORDER BY position LIMIT ?", (args + (limit + 1).toString()).toTypedArray()).use { c ->
                 while (c.moveToNext() && hits.size <= limit) hits += HadithHit(edition.collection, edition.name, c.text(), edition.language)

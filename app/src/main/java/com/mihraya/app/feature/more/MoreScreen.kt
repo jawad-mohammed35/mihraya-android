@@ -33,6 +33,7 @@ import androidx.compose.material.icons.rounded.Straighten
 import androidx.compose.material.icons.rounded.TextFields
 import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material.icons.rounded.Vibration
+import androidx.compose.material.icons.rounded.WbTwilight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -67,6 +68,7 @@ import com.mihraya.app.data.settings.DistanceUnit
 import com.mihraya.app.ui.AboutRoute
 import com.mihraya.app.ui.AppearanceRoute
 import com.mihraya.app.ui.DownloadsRoute
+import com.mihraya.app.ui.FastingRoute
 import com.mihraya.app.ui.LocalAppContainer
 import com.mihraya.app.ui.LocalBottomInset
 import com.mihraya.app.ui.LocationRoute
@@ -99,6 +101,8 @@ fun MoreScreen(onNavigate: (Any) -> Unit, onBack: () -> Unit) {
 
         item {
             SettingsGroup("Explore & practice", item) {
+                SettingsValueRow("Fasting Times", "", { onNavigate(FastingRoute) }, icon = Icons.Rounded.WbTwilight)
+                SettingsDivider(indent = true)
                 SettingsValueRow("Zakat Calculator", "Annual estimate", { onNavigate(com.mihraya.app.ui.ZakatRoute) }, icon = Icons.Rounded.Calculate)
                 SettingsDivider(indent = true)
                 SettingsValueRow("99 Names of Allah", "Read & learn", { onNavigate(com.mihraya.app.ui.NamesRoute) }, icon = Icons.Rounded.AutoStories)

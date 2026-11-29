@@ -1,10 +1,10 @@
 # Mihraya
 
-Prayer times, Quran, recitation, Hadith, Qibla, Tasbih, Zakat and the 99 Names of Allah for Android. The floating Liquid Glass bar blurs scrolling content on supported devices. Tap a tab or slide across the bar and release to switch sections. A moving lens previews your selection.
+Prayer and fasting times, Quran, recitation, Hadith, Qibla, Tasbih, Zakat and the 99 Names of Allah for Android. The floating Liquid Glass bar blurs scrolling content on supported devices. Tap a tab or slide across the bar and release to switch sections. A moving lens previews your selection.
 
 ## Features
 
-- **Hadith library**: 10 source collections with 40,587 Arabic records available. Nawawi's Forty (42), Forty Hadith Qudsi (40), and Shah Waliullah's Forty (40) remain bundled. Download Bukhari (7,276), Muslim (7,564), Tirmidhi (3,956), Abu Dawud (5,274), Ibn Majah (4,341), Nasa'i (5,761), and Mishkat (6,293) as compressed offline packages. Browse source chapters, search indexed local text, continue reading, bookmark separately from Quran, copy/share, adjust font sizes, or open a random narration. Downloads show size/progress, validate SHA-256 and structure before a transactional install, retry interruptions, and can be removed without losing bookmarks.
+- **Hadith library**: 10 source collections with 40,587 Arabic records. Collection cards show the name and count, with Sahih al-Bukhari, Sahih Muslim and the four Sunan collections first. The bundled Nawawi, Qudsi and Shah Waliullah collections open directly to their narrations. Larger downloaded collections retain their source chapters. Use Search Hadith, Continue reading, bookmarks, copy/share, reading preferences or Random Hadith. Download Bukhari (7,276), Muslim (7,564), Abu Dawud (5,274), Tirmidhi (3,956), Nasa'i (5,761), Ibn Majah (4,341), and Mishkat (6,293) in the collection's offline editions. Downloads validate SHA-256 and structure before installing, retry interruptions, and can be removed while keeping bookmarks.
 - **Navigation**: Home, Quran, Listen, Hadith, Tasbih. More and settings open from Home's upper-right button; Qibla sits beside the location. The existing moving glass lens, accent colors, and tab state restoration remain in use.
 
 ### Hadith coverage and accuracy
@@ -21,11 +21,18 @@ The original repository declares The Unlicense, without independently clearing t
 
 - **Prayer times** calculated on the device, with Adhan or tone alerts, a day and month timetable, and Hijri dates.
 - **Quran reader** with offline Uthmani and QuranWBW IndoPak Madinah editions. New installations start with IndoPak; existing script preferences are retained. IndoPak uses its matching typeface, pause marks, and verse markers. Switch scripts while keeping your translations, bookmarks, and reading position. Landscape reading uses the available width, with Reading Preferences in a sliding right-side panel; portrait keeps its bottom sheet. Amiri Quran preserves its original shaping with room for stacked marks. The reader also supports transliteration, search, and optional Uthmani tajweed colors.
+- **Quran bookmarks and sharing**: Bookmark rows show the Surah and Ayah number. Copy and Share use the complete bundled Uthmani ayah in portable Unicode with the displayed translations and Surah reference, including when the reader is set to IndoPak.
 - **Recitation** from 17 reciters, streamed or downloaded for offline listening, with background playback.
 - **Qibla** compass and a **Tasbih** counter with presets, custom dhikr, and history.
 - **Home screen widgets** for prayer times, the next prayer, Qibla, verse of the day, last read, bookmarks, audio, and Tasbih. Choose Dark, Light, Transparent, or System separately for each widget. System follows Android’s day/night appearance and honors OLED Black at night. The Bookmarks widget adapts to its exact size, scrolls through saved verses, and offers a shortcut for Surah, Ayah, and Juz navigation.
 - **App shortcuts**: long-press the Mihraya icon to open Quran, Listen, or Tasbih directly, or drag a shortcut onto the home screen.
 - **Appearance**: Black, Light, or System theme, an optional OLED Black mode, and four accent colors.
+
+### Fasting Times
+
+Open **More → Fasting Times** for Suhoor end at Fajr, Iftar at Maghrib, fasting duration and a live countdown. During fasting hours the page shows the percentage elapsed. After Iftar it counts down to the next Fajr. Suhoor uses the configured Fajr time, with no separate Imsak cutoff. Use the date picker, day arrows or monthly timetable to plan ahead.
+
+Times use the selected place's local date and time zone and your prayer method, offsets and high-latitude rule. Search for a city, region or country to select a city with an identified time zone. Common cities and regional searches use a bundled GeoNames index. Other city lookups use Open-Meteo. Saved locations and calculations work offline and are independent of prayer alerts and the app's primary location. Times are marked unavailable when the prayer engine cannot calculate them.
 
 ### Zakat Calculator
 
@@ -66,7 +73,10 @@ amounts are sent to the price provider.
 
 Open **More → 99 Names of Allah** for the complete offline list with Arabic,
 transliteration, concise English meanings, normalized search, and centered
-copy/share dialogs. Choose **Amiri**, **Nastaliq** (Noto Nastaliq Urdu, a South Asian style), or **Noto Naskh** from the page's Arabic font selector. The choice persists and applies to the list, popup and learning games. The existing Unicode Arabic Names are unchanged; no Quran script dataset or special Quran font encoding is substituted. All three already-bundled fonts use SIL OFL 1.1. Nastaliq receives additional line spacing and font padding for its taller marks; RTL direction and normal weight are explicit. The source subtitle beneath Learn is removed, with attribution retained in About and shared text. The dataset is from
+copy/share dialogs. Choose **Amiri** or **Noto Naskh** in the Arabic font selector.
+The choice applies to the list, popups and learning games and persists between
+sessions. Existing Nastaliq selections migrate to Amiri. Both fonts use SIL OFL
+1.1. The dataset is from
 [my-prayers/muslim-data](https://github.com/my-prayers/muslim-data-flutter),
 Copyright 2025 Kosrat Dlshad Ahmed, Apache 2.0. This established enumeration starts
 with Allah and does not separately enumerate Al-Ahad. Scholarly lists and English
@@ -84,13 +94,13 @@ recently practiced Names are stored locally, without accounts. Active sessions
 survive Android saved-state recreation; unfinished quizzes do not count as
 completed. Theme surfaces and accents follow existing appearance settings.
 
-### Tests for More tools
+### Tests
 
 `./gradlew :app:testDebugUnitTest :app:connectedDebugAndroidTest :app:lintDebug`
-runs the existing regression suite plus calculator/quote/dataset/game tests and
-emulator UI tests. UI tests use a separate debug application ID and a prefixed
-preferences file. See [1.7.0 QA notes](docs/release-1.7.0-qa.md) for the tested
-configurations and remaining verification limits.
+runs the JVM and emulator regression tests and Android lint. Fasting tests cover
+duration, countdown boundaries, date-line crossings, daylight saving and the
+location workflow. Quran export tests verify both scripts and all reader fonts.
+UI tests run under a separate debug application ID.
 
 ## Install
 

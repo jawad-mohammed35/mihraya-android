@@ -96,6 +96,10 @@ data class HadithPreferences(
 
 data class HadithHit(val collection: String, val name: String, val text: HadithText, val language: String)
 
+// Keep package references intact, including the source's chapter and volume numbering.
+internal fun hadithDisplayReference(reference: String): String =
+    reference.replace(" · HadithAPI chapter ", " · Chapter ")
+
 fun foldHadith(value: String): String = Normalizer.normalize(value, Normalizer.Form.NFD)
     .replace(Regex("\\p{Mn}+"), "").replace("ـ", "").lowercase(java.util.Locale.ROOT)
 

@@ -1,6 +1,5 @@
 package com.mihraya.app.feature.quran
 
-import android.text.format.DateUtils
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -179,7 +178,7 @@ fun QuranScreen(scrollToTop: Int = 0, navigateToVerse: Boolean = false, onOpenRe
                                     BookmarkRow(
                                         bookmark = bookmark,
                                         onClick = { onOpenReader(bookmark.surah, bookmark.ayah) },
-                                        onRemove = { vm.removeBookmark(bookmark.surah, bookmark.ayah) },
+                                        onRemove = { vm.removeBookmark(bookmark) },
                                         modifier = item,
                                     )
                                 }
@@ -368,26 +367,20 @@ private fun JuzRow(juz: Int, onClick: () -> Unit, modifier: Modifier = Modifier)
 private fun BookmarkRow(bookmark: Bookmark, onClick: () -> Unit, onRemove: () -> Unit, modifier: Modifier = Modifier) {
     val colors = Mihraya.colors
     val surah = QuranMeta.surah(bookmark.surah)
-    val saved = remember(bookmark.createdAt) {
-        DateUtils.getRelativeTimeSpanString(bookmark.createdAt, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS).toString()
-    }
     Column(modifier) {
         Row(
             Modifier
                 .fillMaxWidth()
                 .clickable(onClick = onClick)
-                .padding(horizontal = 4.dp, vertical = 12.dp),
+                .padding(horizontal = 4.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
                 Icon(Icons.Rounded.Bookmark, null, tint = colors.accent, modifier = Modifier.size(22.dp))
             }
             Spacer(Modifier.width(14.dp))
-            Column(Modifier.weight(1f)) {
-                Text("${surah.name} · ${bookmark.surah}:${bookmark.ayah}", style = Mihraya.type.titleSmall, color = colors.textPrimary)
-                Text("Saved $saved", style = Mihraya.type.caption, color = colors.textTertiary)
-            }
-            CircleIconButton(Icons.Rounded.Close, "Remove bookmark", onRemove, size = 36.dp, iconSize = 16.dp, filled = false, tint = colors.textTertiary)
+            Text("${surah.name} · Ayah ${bookmark.ayah}", modifier = Modifier.weight(1f), style = Mihraya.type.titleSmall, color = colors.textPrimary)
+            CircleIconButton(Icons.Rounded.Close, "Remove bookmark", onRemove, size = 48.dp, iconSize = 16.dp, filled = false, tint = colors.textTertiary)
         }
         HairlineDivider(startIndent = 58.dp)
     }

@@ -49,6 +49,7 @@ private val contentSources = listOf(
     Credit("Prayer times", "Adhan by Batoul Apps · MIT licence", "https://github.com/batoulapps/adhan-java"),
     Credit("Hijri calendar", "Umm al-Qura calendar from the Java time library", "https://docs.oracle.com/javase/8/docs/api/java/time/chrono/HijrahChronology.html"),
     Credit("City search", "Open-Meteo geocoding, based on GeoNames · CC BY 4.0", "https://open-meteo.com/en/docs/geocoding-api"),
+    Credit("Fasting locations", "Local city and region index derived from GeoNames · CC BY 4.0", "https://www.geonames.org/export/"),
 )
 
 private val adhanCredits = listOf(
@@ -112,7 +113,7 @@ fun AboutScreen(onBack: () -> Unit) {
                 "No accounts, ads, analytics or trackers.",
                 "Prayer times and the Qibla are calculated on your device. Your coordinates are never uploaded.",
                 "Location is approximate. The app does not request precise GPS, and it only checks again when you open it if the saved place is more than a few hours old.",
-                "City searches are sent to Open-Meteo. When detecting your location, Android's built-in geocoder looks up the city name.",
+                "Fasting Times checks an on-device city index first and stores saved places locally. Other city searches are sent to Open-Meteo. Android’s geocoder looks up the city name when detecting your location.",
                 "Turning on the dua after the Adhan downloads one short recording from hisnmuslim.com.",
                 "Three small Hadith collections are bundled. Additional collections and translations download from GitHub release assets; reading, searching, bookmarks and random selection then work locally. No Hadith API credential is stored in this app.",
                 "Settings, bookmarks, reading progress and tasbīḥ history stay on this device.",

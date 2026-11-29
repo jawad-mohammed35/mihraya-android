@@ -12,7 +12,8 @@ class MoreToolsTest {
         assertEquals(NamesArabicFont.Amiri, NamesArabicFont.fromStored(null))
         assertEquals(NamesArabicFont.Amiri, NamesArabicFont.fromStored("unsupported"))
         NamesArabicFont.entries.forEach { assertEquals(it, NamesArabicFont.fromStored(it.name)) }
-        assertTrue(NamesArabicFont.Nastaliq.lineSpacing >= 2.5f)
+        assertEquals(NamesArabicFont.Amiri, NamesArabicFont.fromStored("Nastaliq"))
+        assertEquals(listOf(NamesArabicFont.Amiri, NamesArabicFont.NotoNaskh), NamesArabicFont.entries)
         assertTrue(NamesArabicFont.Amiri.lineSpacing >= 1.758f)
         assertTrue(NamesArabicFont.NotoNaskh.lineSpacing >= 1.703f)
     }

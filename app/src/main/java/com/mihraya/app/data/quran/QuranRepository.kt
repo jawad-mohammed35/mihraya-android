@@ -32,12 +32,19 @@ data class Verse(
     val translations: List<VerseTranslation>,
     /** Quran.com Uthmani tajweed markup for this verse, when it has been saved on the device. */
     val tajweed: String? = null,
+    val portableArabic: String = arabic,
 ) {
     val surah: Int get() = ref.surah
     val ayah: Int get() = ref.ayah
 }
 
 data class SearchHit(val ref: VerseRef, val text: String)
+
+internal fun Verse.shareText(surah: Surah): String = buildString {
+    append(portableArabic)
+    translations.forEach { append("\n\n").append(it.text) }
+    append("\n\n— Quran, ${surah.name} ${ref.key}")
+}
 
 sealed interface TranslationDownload {
     data object Running : TranslationDownload
@@ -127,6 +134,9 @@ class QuranRepository(
 
     suspend fun surahVerses(surah: Int, prefs: ReaderPreferences): List<Verse> {
         val arabic = edition(scriptEdition(prefs.script))
+        // IndoPak uses font-private verse markers and in-line glyphs. Use the complete
+        // bundled Uthmani ayah for plain-text export instead of stripping or guessing them.
+        val portable = edition(UTHMANI)
         val transliteration =
             if (prefs.showTransliteration) edition("tr_${TranslationCatalog.TRANSLITERATION_ID}") else null
         val translations = if (prefs.showTranslation) {
@@ -151,6 +161,7 @@ class QuranRepository(
                 transliteration = transliteration?.get(index),
                 translations = translations.map { (info, text) -> VerseTranslation(info, text[index]) },
                 tajweed = colored?.getOrNull(index),
+                portableArabic = portable[index],
             )
         }
     }
@@ -214,6 +225,7 @@ class QuranRepository(
             arabic = edition(scriptEdition(script))[index],
             transliteration = null,
             translations = listOfNotNull(info?.let { VerseTranslation(it, edition("tr_$id")[index]) }),
+            portableArabic = edition(UTHMANI)[index],
         )
     }
 

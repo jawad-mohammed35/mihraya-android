@@ -17,6 +17,7 @@ import kotlinx.serialization.Serializable
 
 @Serializable data class ReaderRoute(val surah: Int, val ayah: Int = 1)
 @Serializable data object TimetableRoute
+@Serializable data object FastingRoute
 @Serializable data object QiblaRoute
 @Serializable data object PrayerSettingsRoute
 @Serializable data object NotificationSettingsRoute

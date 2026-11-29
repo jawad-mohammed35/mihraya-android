@@ -3,6 +3,7 @@ package com.mihraya.app.feature.quran
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.mihraya.app.AppContainer
+import com.mihraya.app.data.library.Bookmark
 import com.mihraya.app.data.library.UserLibrary
 import com.mihraya.app.data.quran.QuranMeta
 import com.mihraya.app.data.quran.SearchHit
@@ -54,7 +55,7 @@ class QuranViewModel(private val container: AppContainer) : ViewModel() {
         }
     }
 
-    fun removeBookmark(surah: Int, ayah: Int) = container.library.toggleBookmark(surah, ayah)
+    fun removeBookmark(bookmark: Bookmark) = container.library.removeBookmark(bookmark)
 
     private fun fold(text: String): String = Normalizer.normalize(text, Normalizer.Form.NFD)
         .replace(Regex("\\p{Mn}+"), "")

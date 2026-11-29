@@ -63,6 +63,11 @@ class HadithExpansionTest {
             val searchStarted = System.nanoTime()
             assertTrue(repo.search("prayer", "", "", "en", 50).isNotEmpty())
             assertTrue(repo.search("الله", "bukhari", "", "en", 50).isNotEmpty())
+            val firstBukhari = repo.search("", "bukhari", "", "en", 1).first()
+            val displayReference = hadithDisplayReference(firstBukhari.text.reference)
+            assertFalse(displayReference.contains("HadithAPI"))
+            assertTrue(repo.search(displayReference, "bukhari", "", "en", 50).any { it.text.id == firstBukhari.text.id })
+            assertTrue(repo.search(firstBukhari.text.reference, "bukhari", "", "en", 50).any { it.text.id == firstBukhari.text.id })
             val searchMillis = (System.nanoTime() - searchStarted) / 1_000_000
             assertTrue(repo.chapters("muslim").any { it.id == "0" && it.name == "Introduction" })
             val missing = repo.search("1830", "bukhari", "", "en", 100).single { it.text.number == "1830" }

@@ -6,6 +6,7 @@ import com.mihraya.app.data.audio.AudioDownloads
 import com.mihraya.app.data.audio.DuaAudio
 import com.mihraya.app.data.library.LibraryRepository
 import com.mihraya.app.data.location.LocationRepository
+import com.mihraya.app.data.location.FastingLocations
 import com.mihraya.app.data.prayer.PrayerCalculator
 import com.mihraya.app.data.prayer.PrayerSchedule
 import com.mihraya.app.data.prayer.suggestedAsr
@@ -53,6 +54,7 @@ class AppContainer(private val app: Application) {
     val hadith = com.mihraya.app.data.hadith.HadithRepository(app, http, json, appScope)
     val prayerCalculator = PrayerCalculator()
     val location = LocationRepository(app, http, json)
+    internal val fastingLocations = FastingLocations(app, json, appScope)
     val quran = QuranRepository(app, http, json, appScope)
     val audioDownloads = AudioDownloads(app)
     val duaAudio = DuaAudio(app, http)

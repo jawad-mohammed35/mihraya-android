@@ -67,6 +67,7 @@ import com.mihraya.app.feature.listen.PlayerScreen
 import com.mihraya.app.feature.more.MoreScreen
 import com.mihraya.app.feature.more.TourScreen
 import com.mihraya.app.feature.prayer.TimetableScreen
+import com.mihraya.app.feature.prayer.FastingScreen
 import com.mihraya.app.feature.qibla.QiblaScreen
 import com.mihraya.app.feature.quran.QuranScreen
 import com.mihraya.app.feature.quran.ReaderScreen
@@ -356,6 +357,7 @@ private fun MihrayaNavHost(
             )
         }
         composable<TimetableRoute> { TimetableScreen(onBack = back) }
+        composable<FastingRoute> { FastingScreen(onBack = back) }
         composable<QiblaRoute> {
             QiblaScreen(onBack = back, onSetLocation = { navController.navigate(LocationRoute) })
         }

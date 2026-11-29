@@ -117,26 +117,28 @@ class MoreFeaturesUiTest {
             val store = MoreStore(isolated)
             store.saveZakat(ZakatInput(cash = "2345", silverPrice = "1", hawl = true))
             store.record("font-qa-progress", listOf(1, 2, 3, 4, 5), false, 4)
-            store.setNamesFont(NamesArabicFont.Nastaliq)
+            val saved = isolated.getSharedPreferences("more_tools_v1", Context.MODE_PRIVATE)
+            saved.edit().putString("names_arabic_font", "Nastaliq").apply()
             val reopened = MoreStore(isolated)
-            assertEquals(NamesArabicFont.Nastaliq, reopened.namesFont())
+            assertEquals(NamesArabicFont.Amiri, reopened.namesFont())
+            assertEquals("Amiri", saved.getString("names_arabic_font", null))
             assertEquals("2345", reopened.loadZakat().cash)
             assertEquals(80, reopened.progress().bestPercent)
         }
     }
-    @Test fun nastaliqLongestNameIsReadableAtLargeFontScale() {
+    @Test fun naskhLongestNameIsReadableAtLargeFontScale() {
         content {
             val density = androidx.compose.ui.platform.LocalDensity.current
             CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(density.density, 1.5f)) {
                 Box(Modifier.width(320.dp).fillMaxHeight()) { NamesScreen({}, {}) }
             }
         }
-        compose.runOnIdle { MoreStore(isolated).setNamesFont(NamesArabicFont.Nastaliq) }
+        compose.runOnIdle { MoreStore(isolated).setNamesFont(NamesArabicFont.NotoNaskh) }
         val name = NamesData.load(context)[84]
         compose.onNode(hasSetTextAction()).performTextInput(name.transliteration)
         compose.onNodeWithText("85 · ${name.transliteration}").performClick()
         text("Share").performScrollTo().assertIsDisplayed()
-        screenshot("name-nastaliq-long-large")
+        screenshot("name-naskh-long-large")
         text("Close").performScrollTo().performClick()
     }
     @Test fun zakatManualCalculationSaveResetAndRestore() {

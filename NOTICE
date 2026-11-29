@@ -82,6 +82,17 @@ Adhan recordings: app/src/main/res/raw/
   adhan_fajr_fouad.ogg  Adan Alfajr by Fouad Adan, public domain, Internet Archive
 
 
+Fasting Times location index
+----------------------------
+
+  GeoNames data, Creative Commons Attribution 4.0 International
+  https://www.geonames.org/export/
+  https://creativecommons.org/licenses/by/4.0/
+  Filtered to populated places with time zones and joined to country and
+  first-level region names from the November 29, 2026 GeoNames extracts.
+  See tools/prepare_fasting_locations.mjs for the selection and file format.
+
+
 Downloaded by the app on request (not in this repository)
 ---------------------------------------------------------
 

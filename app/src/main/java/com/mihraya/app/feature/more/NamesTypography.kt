@@ -9,7 +9,6 @@ internal val LocalNamesArabicFont = staticCompositionLocalOf { NamesArabicFont.A
 
 internal fun NamesArabicFont.family(): FontFamily = when (this) {
     NamesArabicFont.Amiri -> ArabicFonts.Amiri
-    NamesArabicFont.Nastaliq -> ArabicFonts.Nastaliq
     NamesArabicFont.NotoNaskh -> ArabicFonts.NotoNaskh
 }
 

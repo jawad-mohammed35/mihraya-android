@@ -108,6 +108,7 @@ import com.mihraya.app.data.quran.QuranMeta
 import com.mihraya.app.data.quran.tajweedAnnotated
 import com.mihraya.app.data.quran.Surah
 import com.mihraya.app.data.quran.Verse
+import com.mihraya.app.data.quran.shareText
 import com.mihraya.app.data.quran.VerseRef
 import com.mihraya.app.data.quran.arabicDigits
 import com.mihraya.app.data.settings.QuranScript
@@ -720,20 +721,14 @@ internal fun GoToVerseDialog(surah: Surah, onDismiss: () -> Unit, onGo: (Int) ->
     }
 }
 
-private fun verseText(verse: Verse, surah: Surah): String = buildString {
-    append(verse.arabic)
-    verse.translations.forEach { append("\n\n").append(it.text) }
-    append("\n\n— Quran, ${surah.name} ${verse.ref.key}")
-}
-
 private fun copyVerse(context: Context, setText: (AnnotatedString) -> Unit, verse: Verse, surah: Surah) {
-    setText(AnnotatedString(verseText(verse, surah)))
+    setText(AnnotatedString(verse.shareText(surah)))
     Toast.makeText(context, "Verse copied", Toast.LENGTH_SHORT).show()
 }
 
 private fun shareVerse(context: Context, verse: Verse, surah: Surah) {
     val send = Intent(Intent.ACTION_SEND)
         .setType("text/plain")
-        .putExtra(Intent.EXTRA_TEXT, verseText(verse, surah))
+        .putExtra(Intent.EXTRA_TEXT, verse.shareText(surah))
     context.startActivity(Intent.createChooser(send, "Share verse"))
 }

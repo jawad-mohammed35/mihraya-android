@@ -58,6 +58,10 @@ class LocationRepository(
     private val json: Json,
 ) {
     private val manager = context.getSystemService(LocationManager::class.java)
+    private val fastingPlaces by lazy {
+        // Android's asset merge expands .gz source assets before packaging.
+        context.assets.open("location/fasting-places.tsv").bufferedReader().useLines(::FastingPlaceIndex)
+    }
 
     fun hasPermission(): Boolean =
         ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) ==
@@ -162,7 +166,11 @@ class LocationRepository(
         }
     }
 
-    suspend fun search(query: String): List<PlaceResult> = withContext(Dispatchers.IO) {
+    suspend fun search(query: String, requireTimeZone: Boolean = false): List<PlaceResult> = withContext(Dispatchers.IO) {
+        if (requireTimeZone) {
+            val local = fastingPlaces.search(query).filter { isValidZone(it.timeZone) }
+            if (local.isNotEmpty()) return@withContext local
+        }
         val url = "https://geocoding-api.open-meteo.com/v1/search".toHttpUrl().newBuilder()
             .addQueryParameter("name", query.trim())
             .addQueryParameter("count", "15")
@@ -173,7 +181,9 @@ class LocationRepository(
             if (!response.isSuccessful) throw IOException("Search failed (${response.code})")
             response.body?.string().orEmpty()
         }
-        json.decodeFromString(GeoResponse.serializer(), body).results.map { r ->
+        json.decodeFromString(GeoResponse.serializer(), body).results.mapNotNull { r ->
+            val zone = r.timezone?.takeIf(::isValidZone)
+            if (requireTimeZone && (zone == null || r.featureCode?.startsWith("PPL") != true)) return@mapNotNull null
             PlaceResult(
                 name = r.name,
                 region = r.admin1.orEmpty(),
@@ -181,7 +191,7 @@ class LocationRepository(
                 countryCode = r.countryCode.orEmpty(),
                 latitude = r.latitude,
                 longitude = r.longitude,
-                timeZone = r.timezone?.takeIf(::isValidZone) ?: ZoneId.systemDefault().id,
+                timeZone = zone ?: ZoneId.systemDefault().id,
             )
         }
     }
@@ -205,6 +215,7 @@ class LocationRepository(
         @SerialName("country_code") val countryCode: String? = null,
         val admin1: String? = null,
         val timezone: String? = null,
+        @SerialName("feature_code") val featureCode: String? = null,
     )
 
     private companion object {

@@ -30,9 +30,12 @@ class LocationRequestState {
     }
 }
 
-/** Requests coarse location if needed, detects the position and saves it as the automatic location. */
+/** Requests coarse location if needed and detects the device position. */
 @Composable
-fun rememberLocationRequest(onSuccess: (SavedLocation) -> Unit = {}): LocationRequestState {
+fun rememberLocationRequest(
+    saveAsPrimary: Boolean = true,
+    onSuccess: (SavedLocation) -> Unit = {},
+): LocationRequestState {
     val container = LocalAppContainer.current
     val scope = rememberCoroutineScope()
     val state = remember { LocationRequestState() }
@@ -44,7 +47,7 @@ fun rememberLocationRequest(onSuccess: (SavedLocation) -> Unit = {}): LocationRe
         scope.launch {
             try {
                 val location = container.location.detect()
-                container.applyLocation(location, keepAutomatic = true).join()
+                if (saveAsPrimary) container.applyLocation(location, keepAutomatic = true).join()
                 latestOnSuccess(location)
             } catch (e: CancellationException) {
                 throw e

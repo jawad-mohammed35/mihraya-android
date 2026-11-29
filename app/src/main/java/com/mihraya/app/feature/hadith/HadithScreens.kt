@@ -4,10 +4,14 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.DownloadForOffline
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.Slider
@@ -18,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -30,7 +35,13 @@ import com.mihraya.app.data.hadith.*
 import com.mihraya.app.ui.*
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import java.text.NumberFormat
 
+private val collectionOrder = listOf(
+    "bukhari", "muslim", "abudawud", "tirmidhi", "nasai", "ibnmajah", "nawawi", "mishkat", "qudsi", "dehlawi",
+).withIndex().associate { it.value to it.index }
+
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun HadithHomeScreen(onNavigate: (Any) -> Unit) {
     val repo = LocalAppContainer.current.hadith
@@ -48,21 +59,27 @@ fun HadithHomeScreen(onNavigate: (Any) -> Unit) {
         catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { message = "The Hadith library could not be opened. Please try again." }
     }
     val collections = editions.filter { it.language == "en" }
+        .sortedWith(compareBy({ collectionOrder[it.collection] ?: Int.MAX_VALUE }, { foldHadith(it.name) }))
+    val matchingCollections = collections.filter { foldHadith(it.name).contains(foldHadith(query)) }
+    val numberFormat = remember { NumberFormat.getIntegerInstance() }
     val state = rememberLazyListState()
-    LazyColumn(Modifier.fillMaxSize(), state = state, contentPadding = libraryPadding(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    LazyColumn(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.sideChrome),
+        state = state, contentPadding = libraryPadding(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { ScreenHeader("Hadith") }
         item { MihrayaTextField(query, { query = it }, "Search collections") }
-        item { SecondaryButton("Search Hadith", { onNavigate(HadithListRoute()) }, Modifier.fillMaxWidth(), enabled = installed.isNotEmpty()) }
-        item { SecondaryButton("Bookmarks · ${prefs.bookmarks.size}", { onNavigate(HadithListRoute(bookmarks = true)) }, Modifier.fillMaxWidth()) }
         item {
-            PrimaryButton("Random Hadith", {
-                busy = true
-                scope.launch {
-                    try { repo.random(prefs.language)?.let { onNavigate(HadithReaderRoute(it.collection, it.text.id)) } }
-                    catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { message = "Unable to open a random Hadith. Please try again." }
-                    finally { busy = false }
-                }
-            }, Modifier.fillMaxWidth(), icon = MihrayaIcons.Hadith, enabled = installed.isNotEmpty(), loading = busy)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                SecondaryButton("Search Hadith", { onNavigate(HadithListRoute()) }, enabled = installed.isNotEmpty())
+                SecondaryButton("Bookmarks · ${prefs.bookmarks.size}", { onNavigate(HadithListRoute(bookmarks = true)) })
+                SecondaryButton("Random Hadith", {
+                    busy = true
+                    scope.launch {
+                        try { repo.random(prefs.language)?.let { onNavigate(HadithReaderRoute(it.collection, it.text.id)) } }
+                        catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { message = "Unable to open a random Hadith. Please try again." }
+                        finally { busy = false }
+                    }
+                }, enabled = installed.isNotEmpty() && !busy)
+            }
         }
         message?.let { item { LibraryNote(it) } }
         initializationError?.let { item { LibraryNote(it); SecondaryButton("Retry", { scope.launch { repo.ensureBundled() } }) } }
@@ -73,19 +90,23 @@ fun HadithHomeScreen(onNavigate: (Any) -> Unit) {
                     Spacer(Modifier.height(12.dp))
                     Text("Texts are not available yet", style = Mihraya.type.title, color = Mihraya.colors.textPrimary)
                     Spacer(Modifier.height(8.dp))
-                    Text("Mihraya will offer collections once their complete texts, references, and translation permissions have been checked. No partial collections are included.", style = Mihraya.type.body, color = Mihraya.colors.textSecondary)
                 }
             }
         }
-        items(collections.filter { foldHadith(it.name).contains(foldHadith(query)) }, key = { it.key }) { edition ->
-            GlassCard(onClick = { onNavigate(HadithCollectionRoute(edition.collection)) }) {
-                Icon(MihrayaIcons.Hadith, null, tint = Mihraya.colors.accent)
-                Text(edition.name, style = Mihraya.type.title, color = Mihraya.colors.textPrimary)
-                Text("${edition.count} Hadith · ${if (installed.any { it.key == edition.key }) "Available offline" else "Download to read"}", style = Mihraya.type.caption, color = Mihraya.colors.accent)
-                Text(edition.description, style = Mihraya.type.bodySmall, color = Mihraya.colors.textSecondary)
+        items(matchingCollections, key = { it.key }) { edition ->
+            GlassCard(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp), onClick = {
+                onNavigate(HadithCollectionRoute(edition.collection))
+            }) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Icon(MihrayaIcons.Hadith, null, tint = Mihraya.colors.accent)
+                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(edition.name, style = Mihraya.type.titleSmall, color = Mihraya.colors.textPrimary)
+                        Text("${numberFormat.format(edition.count)} Hadith", style = Mihraya.type.caption, color = Mihraya.colors.textSecondary)
+                    }
+                }
             }
         }
-        if (collections.isNotEmpty() && collections.none { foldHadith(it.name).contains(foldHadith(query)) }) {
+        if (collections.isNotEmpty() && matchingCollections.isEmpty()) {
             item { LibraryNote("No matching collections.") }
         }
     }
@@ -101,7 +122,9 @@ fun HadithCollectionScreen(collection: String, onBack: () -> Unit, onNavigate: (
     var catalogue by remember { mutableStateOf<List<HadithEdition>>(emptyList()) }
     var installed by remember { mutableStateOf<List<HadithEdition>>(emptyList()) }
     var chapters by remember { mutableStateOf<List<HadithChapter>>(emptyList()) }
-    var query by rememberSaveable { mutableStateOf("") }
+    var chaptersReady by remember { mutableStateOf(false) }
+    var chapterQuery by rememberSaveable { mutableStateOf("") }
+    var offlineOpen by rememberSaveable { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
     var removal by remember { mutableStateOf<HadithEdition?>(null) }
     LaunchedEffect(collection, changed) {
@@ -109,51 +132,65 @@ fun HadithCollectionScreen(collection: String, onBack: () -> Unit, onNavigate: (
             catalogue = repo.catalogue().filter { it.collection == collection }
             installed = repo.installed().filter { it.collection == collection }
             chapters = repo.chapters(collection)
+            chaptersReady = true
         } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { message = "Unable to open this collection." }
     }
     val base = catalogue.firstOrNull { it.language == "en" }
     val ready = installed.any { it.language == "en" }
-    Column(Modifier.fillMaxSize()) {
-        TopBar(base?.name ?: "Collection", onBack)
-        LazyColumn(state = rememberLazyListState(), contentPadding = libraryPadding(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            base?.let { edition -> item {
-                GlassCard {
-                    Text(edition.description, style = Mihraya.type.body, color = Mihraya.colors.textPrimary)
-                    SourceInfo(edition)
+    val showEditions = !ready || offlineOpen
+    val close = { if (ready && offlineOpen) offlineOpen = false else onBack() }
+    val browsing = rememberLazyListState()
+    val editionsScroll = rememberLazyListState()
+    val direct = ready && chaptersReady && chapters.size <= 1
+    val search = rememberHadithSearch(HadithListRoute(collection), enabled = direct && !offlineOpen)
+    BackHandler(ready && offlineOpen) { offlineOpen = false }
+    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.sideChrome)) {
+        TopBar(base?.name ?: "Collection", close, subtitle = if (ready && offlineOpen) "Offline editions" else null, actions = {
+            if (ready && !offlineOpen && catalogue.any { it.bundledAsset.isBlank() }) {
+                CircleIconButton(Icons.Rounded.DownloadForOffline, "Offline editions", { offlineOpen = true }, size = 48.dp)
+            }
+        })
+        LazyColumn(state = if (showEditions) editionsScroll else browsing, contentPadding = libraryPadding(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (ready && !offlineOpen) {
+                if (direct) {
+                    item { MihrayaTextField(search.query, search.setQuery, "Search collection") }
+                } else {
+                    item { SecondaryButton("Search collection", { onNavigate(HadithListRoute(collection)) }, Modifier.fillMaxWidth()) }
                 }
-            } }
-            message?.let { item { LibraryNote(it) } }
-            if (ready) {
                 prefs.lastRead[collection]?.let { id -> item {
                     PrimaryButton("Continue reading", { onNavigate(HadithReaderRoute(collection, id)) }, Modifier.fillMaxWidth())
                 } }
-                item { SecondaryButton("Search this collection", { onNavigate(HadithListRoute(collection)) }, Modifier.fillMaxWidth()) }
-                item { MihrayaTextField(query, { query = it }, "Find a chapter") }
-                items(chapters.filter { foldHadith(it.name).contains(foldHadith(query)) }, key = { "chapter:${it.id}" }) { chapter ->
-                    GlassCard(onClick = { onNavigate(HadithListRoute(collection, chapter.id)) }) {
-                        Text(chapter.name, style = Mihraya.type.titleSmall, color = Mihraya.colors.textPrimary)
-                        if (chapter.arabicName.isNotBlank()) Text(chapter.arabicName, modifier = Modifier.fillMaxWidth(), style = Mihraya.type.body.copy(fontFamily = ArabicFonts.Amiri, textDirection = TextDirection.Rtl, textAlign = TextAlign.Right, lineHeight = 36.sp), color = Mihraya.colors.textSecondary)
-                        Text("${chapter.count} Hadith", style = Mihraya.type.caption, color = Mihraya.colors.textTertiary)
+                if (direct) {
+                    hadithResults(search, onNavigate)
+                } else {
+                    if (chapters.size > 1) {
+                        item { MihrayaTextField(chapterQuery, { chapterQuery = it }, "Find a chapter") }
                     }
+                    val needle = foldHadith(chapterQuery.trim())
+                    val matching = chapters.filter { foldHadith(it.name).contains(needle) || foldHadith(it.arabicName).contains(needle) }
+                    if (chapters.isNotEmpty() && matching.isEmpty()) item { LibraryNote("No matching chapters.") }
+                    chapterItems(collection, matching, onNavigate)
                 }
             }
-            item { SectionLabel("Offline editions") }
-            items(catalogue, key = { it.key }) { edition ->
-                val matchingWork = downloads.filter { edition.key in it.tags }
-                val work = matchingWork.firstOrNull { !it.state.isFinished } ?: matchingWork.lastOrNull()
-                val running = work != null && !work.state.isFinished
-                val exists = installed.any { it.key == edition.key }
-                GlassCard {
-                    Text(edition.languageName, style = Mihraya.type.titleSmall, color = Mihraya.colors.textPrimary)
-                    Text("${String.format(java.util.Locale.ROOT, "%.1f", edition.bytes / 1048576.0)} MB · ${if (exists) "Available offline" else "Not downloaded"}", style = Mihraya.type.caption, color = Mihraya.colors.textSecondary)
-                    Spacer(Modifier.height(8.dp))
-                    when {
-                        running -> SecondaryButton(if (work!!.progress.getInt("percent", 0) >= 100) "Installing · Cancel" else "${work.progress.getInt("percent", 0)}% · Cancel", { repo.cancel(edition) })
-                        exists && edition.bundledAsset.isNotBlank() -> Text("Included with Mihraya", style = Mihraya.type.label, color = Mihraya.colors.accent)
-                        exists -> SecondaryButton("Remove ${edition.languageName}", { removal = edition })
-                        else -> PrimaryButton("Download ${edition.languageName}", { repo.download(edition) }, enabled = edition.language == "en" || ready)
+            message?.let { item { LibraryNote(it) } }
+            if (showEditions) {
+                items(catalogue, key = { it.key }) { edition ->
+                    val matchingWork = downloads.filter { edition.key in it.tags }
+                    val work = matchingWork.firstOrNull { !it.state.isFinished } ?: matchingWork.lastOrNull()
+                    val running = work != null && !work.state.isFinished
+                    val exists = installed.any { it.key == edition.key }
+                    GlassCard {
+                        Text(edition.languageName, style = Mihraya.type.titleSmall, color = Mihraya.colors.textPrimary)
+                        Text("${String.format(java.util.Locale.ROOT, "%.1f", edition.bytes / 1048576.0)} MB · ${if (exists) "Available offline" else "Not downloaded"}", style = Mihraya.type.caption, color = Mihraya.colors.textSecondary)
+                        Spacer(Modifier.height(8.dp))
+                        when {
+                            running -> SecondaryButton(if (work!!.progress.getInt("percent", 0) >= 100) "Installing · Cancel" else "${work.progress.getInt("percent", 0)}% · Cancel", { repo.cancel(edition) })
+                            exists && edition.bundledAsset.isNotBlank() -> Text("Included with Mihraya", style = Mihraya.type.label, color = Mihraya.colors.accent)
+                            exists -> SecondaryButton("Remove ${edition.languageName}", { removal = edition })
+                            else -> PrimaryButton("Download ${edition.languageName}", { repo.download(edition) }, enabled = edition.language == "en" || ready)
+                        }
+                        if (work?.state == WorkInfo.State.FAILED) LibraryNote(work.outputData.getString("error") ?: "Download failed. Please retry.")
                     }
-                    if (work?.state == WorkInfo.State.FAILED) LibraryNote(work.outputData.getString("error") ?: "Download failed. Please retry.")
                 }
             }
         }
@@ -173,54 +210,112 @@ fun HadithCollectionScreen(collection: String, onBack: () -> Unit, onNavigate: (
     }
 }
 
+private fun LazyListScope.chapterItems(collection: String, chapters: List<HadithChapter>, onNavigate: (Any) -> Unit) {
+    items(chapters, key = { "chapter:${it.id}" }) { chapter ->
+        GlassCard(onClick = { onNavigate(HadithListRoute(collection, chapter.id)) }) {
+            Text(chapter.name, style = Mihraya.type.titleSmall, color = Mihraya.colors.textPrimary)
+            if (chapter.arabicName.isNotBlank()) HadithHeadingArabic(chapter.arabicName)
+            Text("${chapter.count} Hadith", style = Mihraya.type.caption, color = Mihraya.colors.textTertiary)
+        }
+    }
+}
+
+@Composable
+private fun HadithHeadingArabic(text: String) {
+    Text(text, modifier = Modifier.fillMaxWidth(), color = Mihraya.colors.textSecondary,
+        style = Mihraya.type.body.copy(fontFamily = ArabicFonts.Amiri, textDirection = TextDirection.Rtl, textAlign = TextAlign.Right, lineHeight = 36.sp))
+}
+
 @Composable
 fun HadithListScreen(route: HadithListRoute, onBack: () -> Unit, onNavigate: (Any) -> Unit) {
+    val repo = LocalAppContainer.current.hadith
+    val prefs by repo.preferences.collectAsStateWithLifecycle()
+    val search = rememberHadithSearch(route, enabled = !route.bookmarks)
+    var collectionName by remember(route) { mutableStateOf<String?>(null) }
+    var chapterName by remember(route) { mutableStateOf<String?>(null) }
+    LaunchedEffect(route) {
+        if (route.collection.isNotBlank()) {
+            try {
+                collectionName = repo.catalogue().firstOrNull { it.collection == route.collection }?.name
+                if (route.chapter.isNotBlank()) chapterName = repo.chapters(route.collection).firstOrNull { it.id == route.chapter }?.name
+            } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) {
+                // The list can still show results if display metadata fails to load.
+            }
+        }
+    }
+    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.sideChrome)) {
+        TopBar(if (route.bookmarks) "Hadith bookmarks" else collectionName ?: "Hadith", onBack, subtitle = chapterName)
+        LazyColumn(state = rememberLazyListState(), contentPadding = libraryPadding(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            item { MihrayaTextField(search.query, search.setQuery, if (route.bookmarks) "Search collection or reference" else "Search Arabic, translation, or reference") }
+            if (route.bookmarks) {
+                val needle = foldHadith(search.query.trim())
+                val bookmarks = prefs.bookmarks.filter {
+                    foldHadith("${it.name} ${it.reference} ${hadithDisplayReference(it.reference)}").contains(needle)
+                }
+                if (bookmarks.isEmpty()) item { LibraryNote("No matching bookmarks. Save a Hadith from its reader to keep it here.") }
+                items(bookmarks, key = { "${it.collection}:${it.id}" }) { bookmark ->
+                    GlassCard(onClick = { onNavigate(HadithReaderRoute(bookmark.collection, bookmark.id)) }) {
+                        Text(bookmark.name, style = Mihraya.type.titleSmall, color = Mihraya.colors.textPrimary)
+                        Text(hadithDisplayReference(bookmark.reference), style = Mihraya.type.bodySmall, color = Mihraya.colors.accent)
+                        SecondaryButton("Remove bookmark", { repo.removeBookmark(bookmark) })
+                    }
+                }
+            } else {
+                hadithResults(search, onNavigate)
+            }
+        }
+    }
+}
+
+private class HadithSearch(
+    val query: String,
+    val setQuery: (String) -> Unit,
+    val results: List<HadithHit>,
+    val loading: Boolean,
+    val message: String?,
+    val limit: Int,
+    val loadMore: () -> Unit,
+)
+
+@Composable
+private fun rememberHadithSearch(route: HadithListRoute, enabled: Boolean): HadithSearch {
     val repo = LocalAppContainer.current.hadith
     val prefs by repo.preferences.collectAsStateWithLifecycle()
     val changed by repo.changes.collectAsStateWithLifecycle()
     var query by rememberSaveable { mutableStateOf("") }
     var limit by rememberSaveable { mutableIntStateOf(50) }
     var results by remember { mutableStateOf<List<HadithHit>>(emptyList()) }
-    var loading by remember { mutableStateOf(false) }
+    var loading by remember { mutableStateOf(true) }
     var message by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(query) { limit = 50 }
-    LaunchedEffect(query, limit, prefs.language, changed, route) {
-        if (!route.bookmarks) {
-            loading = true
-            delay(280)
-            try { results = repo.search(query, route.collection, route.chapter, prefs.language, limit); message = null }
-            catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { message = "Search could not be completed. Please retry." }
-            finally { loading = false }
+    LaunchedEffect(enabled, query, limit, prefs.language, changed, route) {
+        if (!enabled) return@LaunchedEffect
+        loading = true
+        if (query.isNotBlank()) delay(280)
+        try { results = repo.search(query, route.collection, route.chapter, prefs.language, limit); message = null }
+        catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { message = "Search could not be completed." }
+        finally { loading = false }
+    }
+    return HadithSearch(query, { query = it; limit = 50 }, results, loading, message, limit, { limit += 50 })
+}
+
+private fun LazyListScope.hadithResults(search: HadithSearch, onNavigate: (Any) -> Unit) {
+    when {
+        search.message != null -> item { LibraryNote(search.message) }
+        search.loading && search.results.isEmpty() -> item { LibraryNote("Opening Hadith…") }
+        search.results.isEmpty() -> item { LibraryNote("No matching Hadith.") }
+    }
+    items(search.results.take(search.limit), key = { "${it.collection}:${it.text.id}" }) { hit ->
+        GlassCard(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp), onClick = {
+            onNavigate(HadithReaderRoute(hit.collection, hit.text.id))
+        }) {
+            Text(hadithDisplayReference(hit.text.reference), style = Mihraya.type.titleSmall, color = Mihraya.colors.accent)
+            val translated = hit.text.translationAvailable
+            Text(if (translated) hit.text.translation else hit.text.arabic, maxLines = 3, overflow = TextOverflow.Ellipsis,
+                style = if (translated) Mihraya.type.body else Mihraya.type.body.copy(fontFamily = ArabicFonts.Amiri, textDirection = TextDirection.Rtl),
+                color = Mihraya.colors.textPrimary)
         }
     }
-    Column(Modifier.fillMaxSize()) {
-        TopBar(if (route.bookmarks) "Hadith bookmarks" else "Hadith", onBack)
-        LazyColumn(state = rememberLazyListState(), contentPadding = libraryPadding(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            item { MihrayaTextField(query, { query = it }, if (route.bookmarks) "Search collection or reference" else "Search Arabic, translation, or reference") }
-            message?.let { item { LibraryNote(it) } }
-            if (route.bookmarks) {
-                val bookmarks = prefs.bookmarks.filter { foldHadith("${it.name} ${it.reference}").contains(foldHadith(query)) }
-                if (bookmarks.isEmpty()) item { LibraryNote("No matching bookmarks. Save a Hadith from its reader to keep it here.") }
-                items(bookmarks, key = { "${it.collection}:${it.id}" }) { bookmark ->
-                    GlassCard(onClick = { onNavigate(HadithReaderRoute(bookmark.collection, bookmark.id)) }) {
-                        Text(bookmark.name, style = Mihraya.type.titleSmall, color = Mihraya.colors.textPrimary)
-                        Text(bookmark.reference, style = Mihraya.type.bodySmall, color = Mihraya.colors.accent)
-                        SecondaryButton("Remove bookmark", { repo.removeBookmark(bookmark) })
-                    }
-                }
-            } else {
-                if (loading) item { LibraryNote("Searching…") }
-                else if (results.isEmpty()) item { LibraryNote("No Hadith found in downloaded collections.") }
-                items(results.take(limit), key = { "${it.collection}:${it.text.id}" }) { hit ->
-                    GlassCard(onClick = { onNavigate(HadithReaderRoute(hit.collection, hit.text.id)) }) {
-                        Text(hit.text.reference, style = Mihraya.type.titleSmall, color = Mihraya.colors.accent)
-                        Text(if (hit.text.translationAvailable) hit.text.translation else "Translation unavailable in this source · Arabic text available", maxLines = 3, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, style = Mihraya.type.body, color = Mihraya.colors.textPrimary)
-                    }
-                }
-                if (results.size > limit) item { SecondaryButton("Load more", { limit += 50 }, Modifier.fillMaxWidth()) }
-            }
-        }
-    }
+    if (search.results.size > search.limit) item { SecondaryButton("Load more", search.loadMore, Modifier.fillMaxWidth()) }
 }
 
 @Composable
@@ -250,7 +345,7 @@ fun HadithReaderScreen(collection: String, id: String, onBack: () -> Unit) {
         finally { loading = false }
     }
     Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.sideChrome)) {
-        TopBar("Hadith", onBack, subtitle = hit?.name)
+        TopBar(hit?.name ?: "Hadith", onBack)
         LazyColumn(state = scroll, contentPadding = libraryPadding(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             message?.let { item { LibraryNote(it) } }
             val h = hit
@@ -258,11 +353,10 @@ fun HadithReaderScreen(collection: String, id: String, onBack: () -> Unit) {
                 item { LibraryNote(if (loading) "Opening…" else "Download this collection to read this Hadith. Your bookmark is still saved.") }
             } else {
                 item {
-                    Text(h.text.reference, style = Mihraya.type.title, color = Mihraya.colors.accent)
-                    Text(chapter, style = Mihraya.type.bodySmall, color = Mihraya.colors.textSecondary)
-                    Text("Hadith ${h.text.number}", style = Mihraya.type.caption, color = Mihraya.colors.textTertiary)
-                    if (h.text.heading.isNotBlank()) Text(h.text.heading, style = Mihraya.type.bodySmall, color = Mihraya.colors.textSecondary)
-                    if (h.text.headingArabic.isNotBlank()) Text(h.text.headingArabic, modifier = Modifier.fillMaxWidth(), style = Mihraya.type.body.copy(fontFamily = ArabicFonts.Amiri, textDirection = TextDirection.Rtl, textAlign = TextAlign.Right, lineHeight = 36.sp), color = Mihraya.colors.textSecondary)
+                    Text(hadithDisplayReference(h.text.reference), style = Mihraya.type.titleSmall, color = Mihraya.colors.accent)
+                    if (chapter.isNotBlank()) Text(chapter, style = Mihraya.type.bodySmall, color = Mihraya.colors.textSecondary)
+                    if (h.text.heading.isNotBlank() && h.text.heading != chapter) Text(h.text.heading, style = Mihraya.type.bodySmall, color = Mihraya.colors.textSecondary)
+                    if (h.text.headingArabic.isNotBlank()) HadithHeadingArabic(h.text.headingArabic)
                 }
                 item {
                     val bookmarked = prefs.bookmarks.any { it.collection == collection && it.id == id }
@@ -271,7 +365,7 @@ fun HadithReaderScreen(collection: String, id: String, onBack: () -> Unit) {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         SecondaryButton(if (bookmarked) "Bookmarked" else "Bookmark", { repo.bookmark(h) })
                         SecondaryButton("Copy", {
-                            (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText(h.text.reference, shareText(h, edition)))
+                            (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText(hadithDisplayReference(h.text.reference), shareText(h, edition)))
                             message = "Hadith copied."
                         })
                         SecondaryButton("Share", {
@@ -320,7 +414,7 @@ private fun shareText(hit: HadithHit, edition: HadithEdition?) = buildString {
     append(hit.text.arabic); append("\n\n")
     if (hit.text.narrator.isNotBlank()) append("${hit.text.narrator}\n")
     append(if (hit.text.translationAvailable) hit.text.translation else "[Translation unavailable in the source edition]")
-    append("\n\n"); append(hit.text.reference)
+    append("\n\n"); append(hadithDisplayReference(hit.text.reference))
     if (hit.text.grade.isNotBlank()) append("\n${hit.text.grade}")
     edition?.let { append("\n\n${it.attribution}\n${it.source}\nEdition: ${it.revision} · ${it.numbering}") }
 }
@@ -329,7 +423,7 @@ private fun shareText(hit: HadithHit, edition: HadithEdition?) = buildString {
 private fun SourceInfo(edition: HadithEdition) {
     var expanded by rememberSaveable { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        LibraryNote("Hadith API · ${edition.languageName} · ${edition.revision.take(7)}")
+        if (!expanded) LibraryNote(edition.attribution.substringBefore(" · ").substringBefore(';'))
         SecondaryButton(if (expanded) "Hide source details" else "Source and edition", { expanded = !expanded })
         if (expanded) LibraryNote("${edition.attribution}\n${edition.source}\nEdition: ${edition.revision}\nNumbering: ${edition.numbering}\nTranslations available: ${edition.translatedCount} of ${edition.count}\n${edition.license}\n${edition.verification}")
     }
